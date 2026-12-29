@@ -38,6 +38,15 @@ function riskReasons(st){
  if(!out.length)out.push("لا توجد إشارات خطر في بيانات هذا الترم");
  return out;}
 
+function scoreOf(c){return c.mid*0.5+c.quiz*0.3+c.att*0.2;}
+function computeRisk(st){
+ if(!st.current.length)return cgpaOf(st)<2?0.5:0.08;
+ var sc=st.current.map(scoreOf);
+ var avg=sc.reduce(function(a,b){return a+b;},0)/sc.length, worst=Math.min.apply(null,sc);
+ var r=0.6*(1-avg/100)+0.4*(1-worst/100);
+ if(cgpaOf(st)<2.0)r+=0.12;
+ if(st.failed.length)r+=0.05;
+ return Math.max(0.02,Math.min(0.97,Math.round(r*1000)/1000));}
 /* ---------- login ---------- */
 function renderLogin(){
  var html='<div class="login">'+
@@ -100,6 +109,7 @@ function curStudent(){return D.students.filter(function(s){return s.id===S.user.
 
 /* ---------- router ---------- */
 function render(){
+ D.students.forEach(function(x){x.risk=computeRisk(x);});
  var h=(location.hash||"#/").replace(/^#\/?/,"");
  var parts=h.split("/").filter(Boolean);
  var role=parts[0]||"";
