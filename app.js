@@ -23,6 +23,11 @@ function doneMap(st){var m={};st.completed.forEach(function(r){m[r.c]=r.g;});ret
 function passedSet(st){var s={};st.completed.forEach(function(r){if(PASS[r.g])s[r.c]=1;});return s;}
 function remainingOf(st){var d=doneMap(st);return planOf(st).filter(function(c){return !d[c];});}
 function eligible(st,code){var p=passedSet(st);return (BY[code].pre||[]).every(function(x){return p[x];});}
+function expGrade(c){
+ var s=c.mid*0.5+c.quiz*0.3+c.att*0.2;
+ var bands=[[93,"A"],[88,"A-"],[83,"B+"],[77,"B"],[72,"B-"],[66,"C+"],[60,"C"],[55,"C-"],[50,"D+"],[45,"D"]];
+ for(var i=0;i<bands.length;i++){if(s>=bands[i][0])return bands[i][1];}
+ return "F";}
 function riskReasons(st){
  var out=[],cg=cgpaOf(st);
  st.current.forEach(function(c){var lo=Math.min(c.mid,c.quiz);if(lo<50)out.push(BY[c.c].ar+" : ميدتيرم "+c.mid+"% وكويز "+c.quiz+"% — تحت حد النجاح");});
@@ -131,7 +136,7 @@ function studentOverview(st){
  var rows=st.current.map(function(c){var b=BY[c.c];
   return "<tr><td>"+esc(b.ar)+"<div class='tiny muted'>"+b.code+" · "+b.hours+" ساعات</div></td>"+
    "<td class='c'>"+c.mid+"%</td><td class='c'>"+c.quiz+"%</td><td class='c'>"+c.att+"%</td>"+
-   "<td class='c'><b>"+esc(c.exp)+"</b></td></tr>";}).join("");
+   "<td class='c'><b>"+expGrade(c)+"</b></td></tr>";}).join("");
  if(!rows)rows="<tr><td colspan='4' class='empty'>مفيش مقررات مسجّلة في الترم الحالي</td></tr>";
  var warn = cg<2.0?'<div class="warnbox" style="margin-bottom:12px">أنت تحت المراقبة الأكاديمية. الحد الأقصى للتسجيل 12 ساعة، ومحتاج معدل 2.00 على الأقل للخروج منها.</div>':
    (cg<2.4?'<div class="note" style="margin-bottom:12px">معدلك قريب من حد المراقبة (2.00). راجع خطة التسجيل قبل ما تختار.</div>':"");
@@ -193,8 +198,8 @@ function studentWhatIf(st){
  var opts=Object.keys(GP).map(function(g){return '<option value="'+g+'">'+g+'</option>';}).join("");
  var cur=st.completed.reduce(function(a,r){return a+GP[r.g]*BY[r.c].hours;},0), hrs=hoursOf(st);
  var boxes=st.current.map(function(c,i){
-  return '<div class="field"><label>'+esc(BY[c.c].ar)+' — متوقع دلوقتي: '+esc(c.exp)+'</label>'+
-   '<select data-wi="'+i+'">'+Object.keys(GP).map(function(g){return '<option value="'+g+'"'+(g===c.exp?" selected":"")+'>'+g+'</option>';}).join("")+'</select></div>';}).join("");
+  return '<div class="field"><label>'+esc(BY[c.c].ar)+' — متوقع دلوقتي: '+expGrade(c)+'</label>'+
+   '<select data-wi="'+i+'">'+Object.keys(GP).map(function(g){return '<option value="'+g+'"'+(g===expGrade(c)?" selected":"")+'>'+g+'</option>';}).join("")+'</select></div>';}).join("");
  return '<div class="sec"><div class="hd"><span class="n">١</span><h2>لو الدرجات طلعت كذا؟</h2></div><div class="sheet">'+
   '<div class="tiny muted" style="margin-bottom:10px">غيّر التقدير المتوقع لأي مقرر وشوف المعدل الجديد على طول. الحساب على 4 نقاط.</div>'+
   boxes+
@@ -326,7 +331,7 @@ function taStudentDetail(id){
  if(!s)return '<div class="empty">الطالب غير موجود</div>';
  var cg=cgpaOf(s), hrs=hoursOf(s);
  var reasons=riskReasons(s).map(function(r){return "<li>"+esc(r)+"</li>";}).join("");
- var cur=s.current.map(function(c){return "<tr><td>"+esc(BY[c.c].ar)+"<div class='tiny muted'>"+c.c+"</div></td><td class='c'>"+c.mid+"%</td><td class='c'>"+c.quiz+"%</td><td class='c'>"+c.att+"%</td><td class='c'><b>"+esc(c.exp)+"</b></td></tr>";}).join("");
+ var cur=s.current.map(function(c){return "<tr><td>"+esc(BY[c.c].ar)+"<div class='tiny muted'>"+c.c+"</div></td><td class='c'>"+c.mid+"%</td><td class='c'>"+c.quiz+"%</td><td class='c'>"+c.att+"%</td><td class='c'><b>"+expGrade(c)+"</b></td></tr>";}).join("");
  if(!cur)cur="<tr><td colspan='5' class='empty'>لا يوجد تسجيل حالي</td></tr>";
  var cs=S.cases.filter(function(c){return c.student===s.id;}).map(function(c){return "<li><div class='rowline'><div class='grow'><div class='t'>"+esc(c.kind)+"</div><div class='s'>"+c.id+" · "+c.opened+" · "+esc(c.note)+"</div></div><span class='badge neutral'>"+esc(c.state)+"</span></div></li>";}).join("");
  return '<div class="sec"><div class="hd"><span class="n">١</span><h2>ملف الطالب</h2></div><div class="sheet">'+
