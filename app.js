@@ -14,14 +14,15 @@ function n1(x){return (Math.round(x*10)/10).toFixed(1);}
 function n2(x){return (Math.round(x*100)/100).toFixed(2);}
 function toast(msg){var t=el("toast");t.textContent=msg;t.className="toast on";setTimeout(function(){t.className="toast";},2200);}
 function now(){var d=new Date();function p(n){return n<10?"0"+n:""+n;}return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
-function hoursOf(st){return st.completed.reduce(function(a,r){return a+BY[r.c].hours;},0);}
-function cgpaOf(st){var h=hoursOf(st);if(!h)return 0;return st.completed.reduce(function(a,r){return a+GP[r.g]*BY[r.c].hours;},0)/h;}
+function attemptedHours(st){return st.completed.reduce(function(a,r){return a+BY[r.c].hours;},0);}
+function hoursOf(st){return st.completed.reduce(function(a,r){return a+(PASS[r.g]?BY[r.c].hours:0);},0);}
+function cgpaOf(st){var h=attemptedHours(st);if(!h)return 0;return st.completed.reduce(function(a,r){return a+GP[r.g]*BY[r.c].hours;},0)/h;}
 function planOf(st){var common=[],tr=[];
  D.courses.forEach(function(c){if(c.track===null&&c.kind!=="university-elective")common.push(c.code);if(c.track===st.track)tr.push(c.code);});
  return common.concat(st.electives||[],tr);}
 function doneMap(st){var m={};st.completed.forEach(function(r){m[r.c]=r.g;});return m;}
 function passedSet(st){var s={};st.completed.forEach(function(r){if(PASS[r.g])s[r.c]=1;});return s;}
-function remainingOf(st){var d=doneMap(st);st.current.forEach(function(c){d[c.c]=1;});return planOf(st).filter(function(c){return !d[c];});}
+function remainingOf(st){var d=passedSet(st);st.current.forEach(function(c){d[c.c]=1;});return planOf(st).filter(function(c){return !d[c];});}
 function eligible(st,code){var p=passedSet(st);return (BY[code].pre||[]).every(function(x){return p[x];});}
 function expGrade(c){
  var s=c.mid*0.5+c.quiz*0.3+c.att*0.2;
@@ -170,7 +171,8 @@ function studentOverview(st){
 function nextTermPlan(st){
  var cap=cgpaOf(st)<2.0?CAP_PROB:CAP;
  var rem=remainingOf(st).filter(function(c){return eligible(st,c);});
- rem.sort(function(a,b){return BY[a].level-BY[b].level||BY[a].code.localeCompare(BY[b].code);});
+ var fl={};st.failed.forEach(function(c){fl[c]=1;});
+ rem.sort(function(a,b){return (fl[b]?1:0)-(fl[a]?1:0)||BY[a].level-BY[b].level||BY[a].code.localeCompare(BY[b].code);});
  var picked=[],h=0;
  rem.forEach(function(c){if(picked.length>=MAX_COURSES)return;if(h+BY[c].hours<=cap){picked.push(c);h+=BY[c].hours;}});
  var blocked=remainingOf(st).filter(function(c){return !eligible(st,c);}).map(function(c){
@@ -217,7 +219,7 @@ function studentGrad(st){
  Object.keys(byLevel).sort().forEach(function(l){
   byLevel[l].forEach(function(c){var b=BY[c],ok=eligible(st,c);
    rows+="<tr><td>"+esc(b.ar)+"<div class='tiny muted'>"+b.code+"</div></td><td class='c'>"+b.hours+"</td><td class='c'>"+l+"</td><td class='c'>"+
-   (ok?"<span class='badge good'>متاح</span>":"<span class='badge warn'>متطلب ناقص</span>")+"</td></tr>";});
+   (st.failed.indexOf(c)>=0?"<span class='badge bad'>إعادة</span>":ok?"<span class='badge good'>متاح</span>":"<span class='badge warn'>متطلب ناقص</span>")+"</td></tr>";});
  });
  if(!rows)rows="<tr><td colspan='4' class='empty'>مبروك — مفيش مقررات متبقية</td></tr>";
  var yr=new Date().getFullYear();
