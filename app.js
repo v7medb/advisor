@@ -21,7 +21,7 @@ function planOf(st){var common=[],tr=[];
  return common.concat(st.electives||[],tr);}
 function doneMap(st){var m={};st.completed.forEach(function(r){m[r.c]=r.g;});return m;}
 function passedSet(st){var s={};st.completed.forEach(function(r){if(PASS[r.g])s[r.c]=1;});return s;}
-function remainingOf(st){var d=doneMap(st);return planOf(st).filter(function(c){return !d[c];});}
+function remainingOf(st){var d=doneMap(st);st.current.forEach(function(c){d[c.c]=1;});return planOf(st).filter(function(c){return !d[c];});}
 function eligible(st,code){var p=passedSet(st);return (BY[code].pre||[]).every(function(x){return p[x];});}
 function expGrade(c){
  var s=c.mid*0.5+c.quiz*0.3+c.att*0.2;
@@ -211,7 +211,7 @@ function studentWhatIf(st){
 
 function studentGrad(st){
  var rem=remainingOf(st), h=rem.reduce(function(a,c){return a+BY[c].hours;},0);
- var terms=Math.ceil(h/15);
+ var terms=Math.ceil(h/16);
  var byLevel={};rem.forEach(function(c){var l=BY[c].level;(byLevel[l]=byLevel[l]||[]).push(c);});
  var rows="";
  Object.keys(byLevel).sort().forEach(function(l){
@@ -229,7 +229,7 @@ function studentGrad(st){
    '<div class="b"><div class="l">ترمات متوقعة</div><div class="v">'+terms+'</div></div>'+
    '<div class="b"><div class="l">توقع التخرج</div><div class="v" style="font-size:16px;font-family:inherit">ربيع '+(yr+Math.ceil(terms/2))+'/'+(yr+Math.ceil(terms/2)+1)+'</div></div>'+
   '</div>'+
-  '<div class="note" style="margin-top:12px">الحساب على 15 ساعة في الترم مع احتساب الترم الصيفي. مشروع التخرج (1) و(2) لازم يكونوا في ترمين مختلفين.</div>'+
+  '<div class="note" style="margin-top:12px">الحساب على 16 ساعة في الترم مع احتساب الترم الصيفي. مشروع التخرج (1) و(2) لازم يكونوا في ترمين مختلفين.</div>'+
  '</div></div>'+
  '<div class="sec"><div class="hd"><span class="n">٢</span><h2>المقررات المتبقية</h2></div><div class="card flush"><div class="scroll"><table>'+
   '<thead><tr><th>المقرر</th><th class="c">ساعات</th><th class="c">مستوى</th><th class="c">التسجيل</th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
